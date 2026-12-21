@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS lecturas (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    temperatura DECIMAL(5,2) NOT NULL,
+    humedad DECIMAL(5,2) NOT NULL,
+    presion DECIMAL(6,2) NOT NULL,
+    origen ENUM('simulado', 'bme280') NOT NULL,
+    recibida_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
