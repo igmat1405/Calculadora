@@ -1,78 +1,45 @@
+def calcular(primero, operador, segundo):
+    if operador == "+":
+        return primero + segundo
+    if operador == "-":
+        return primero - segundo
+    if operador == "*":
+        return primero * segundo
+    if operador == "/":
+        return primero / segundo
+    raise ValueError("Operación no válida.")
 
 
-import sys
+def leer_numero(mensaje):
+    while True:
+        try:
+            return float(input(mensaje).strip().replace(",", "."))
+        except ValueError:
+            print("Escribe un número válido.")
 
-n1 = 0
-n2 = 0
 
-menu = """
-1.- Sumar
-2.- Restar
-3.- Multiplicar
-4.- Dividir
-5.- Potencia
-6.- Raiz
-9.- Salir
-"""
+def main():
+    print("Calculadora básica")
 
-def Sumar():
-    print("Ingresa el primer el primer numero para sumar: ")
-    n1 = float(input())
-    print("Ingresa el segundo numero para sumar: ")
-    n2 = float(input())
-    print("El resultado es: ", n1 + n2)
+    while True:
+        operador = input("Operación (+, -, *, /) o S para salir: ").strip().lower()
 
-def Restar():
-    print("Ingresa el numero para restar: ")
-    n1 = float(input())
-    print("Ingresa el numero para restar: ")
-    n2 = float(input())
-    print("El resultado es: ", n1 - n2)
+        if operador == "s":
+            break
 
-def Multiplicar():
-    print("Ingresa el primer numero para Multiplicar: ")
-    n1 = float(input())
-    print("Ingresa el segundo numero para Multiplicar: ")
-    n2 = float(input())
-    print("El resultado es: ", n1 * n2)
+        if operador not in ("+", "-", "*", "/"):
+            print("Elige una operación válida.")
+            continue
 
-def Dividir():
-    print("Ingresa el dividendo: ")
-    n1 = float(input())
-    print("Ingresa el divisor: ")
-    n2 = float(input())
-    print("El resultado es: ", n1 / n2)
+        primero = leer_numero("Primer número: ")
+        segundo = leer_numero("Segundo número: ")
 
-def Potencia():
-    print("Ingresa la base: ")
-    n1 = float(input())
-    print("Ingrese el exponente: ")
-    n2 = float(input())
-    print("El resultado es: ",n1 ** n2)
+        try:
+            resultado = calcular(primero, operador, segundo)
+            print(f"Resultado: {resultado:g}")
+        except ZeroDivisionError:
+            print("No se puede dividir entre cero.")
 
-def Raiz():
-    print("Ingresa el radicando: ")
-    n1 = float(input())
-    print("Ingresa el indice: ")
-    n2 = float(input())
-    print("El resultado es: ", n1 ** (1/n2) )
 
-print("Bienvenido, Calculadora Basica...")
-while True:
-    print(menu)
-    opc = int(input())
-    if opc == 1:
-        Sumar()
-    elif opc == 2:
-        Restar()
-    elif opc == 3:
-        Multiplicar()
-    elif opc == 4:
-        Dividir()
-    elif opc == 5:
-        Potencia()
-    elif opc == 6:
-        Raiz()
-    elif opc == 9:
-        sys.exit()
-    
+if __name__ == "__main__":
+    main()
