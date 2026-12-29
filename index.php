@@ -29,6 +29,16 @@ function escapar($valor): string
     return htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8');
 }
 
+function medicion($valor): string
+{
+    return number_format((float) $valor, 2, ',', '');
+}
+
+function origenVisible(string $origen): string
+{
+    return $origen === 'simulado' ? 'Simulación' : 'Sensor BME280';
+}
+
 header('Cache-Control: no-store');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
@@ -84,6 +94,7 @@ if ($metodo !== 'GET') {
     responder(405, ['error' => 'Método no permitido']);
 }
 
+$conexionDisponible = true;
 try {
     $lecturas = conectar()->query(
         'SELECT id, temperatura, humedad, presion, origen, recibida_en
@@ -91,10 +102,19 @@ try {
     )->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $error) {
     error_log('Estación IoT. Error de consulta MySQL: ' . $error->getCode());
-    responder(503, ['error' => 'Lecturas no disponibles']);
+    if (strpos($_SERVER['HTTP_ACCEPT'] ?? '', 'text/html') === false) {
+        responder(503, ['error' => 'Lecturas no disponibles']);
+    }
+    http_response_code(503);
+    $lecturas = [];
+    $conexionDisponible = false;
 }
 
 $ultima = $lecturas[0] ?? null;
+$recientes = $ultima === null ? [] : array_reverse(array_slice(array_filter(
+    $lecturas,
+    static fn(array $fila): bool => $fila['origen'] === $ultima['origen']
+), 0, 12));
 $indicadores = [
     'temperatura' => ['Temperatura', '°C'],
     'humedad' => ['Humedad relativa', '%'],
@@ -108,59 +128,99 @@ $indicadores = [
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="refresh" content="30">
     <title>Estación meteorológica IoT</title>
-    <style>
-        body { font: 1rem system-ui, sans-serif; color: #173033; background: #f3f8f8;
-               max-width: 64rem; margin: auto; padding: 1.5rem; }
-        .indicadores { display: grid; gap: 1rem;
-                        grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
-        .indicador { background: white; border: 1px solid #c5dddd;
-                     border-radius: .75rem; padding: 1rem; }
-        .indicador h2 { font-size: 1rem; margin: 0 0 .5rem; }
-        .indicador strong { font-size: 1.5rem; }
-        .tabla { overflow-x: auto; margin-top: 1.5rem; }
-        table { background: white; border-collapse: collapse; width: 100%; }
-        caption, th, td { padding: .7rem; text-align: left; }
-        th, td { border-bottom: 1px solid #c5dddd; white-space: nowrap; }
-    </style>
+    <link rel="stylesheet" href="./estacion.css">
 </head>
 <body>
-    <h1>Estación meteorológica IoT</h1>
-    <?php if ($ultima): ?>
-        <p>Última lectura: <?= escapar($ultima['recibida_en']) ?> UTC
-            · Origen: <?= escapar($ultima['origen']) ?></p>
-    <?php else: ?>
-        <p>Esperando la primera lectura.</p>
-    <?php endif; ?>
-    <div class="indicadores">
-        <?php foreach ($indicadores as $campo => [$etiqueta, $unidad]): ?>
-            <article class="indicador">
-                <h2><?= escapar($etiqueta) ?></h2>
-                <strong><?= escapar($ultima[$campo] ?? '—') ?> <?= escapar($unidad) ?></strong>
-            </article>
-        <?php endforeach; ?>
-    </div>
-    <?php if ($lecturas): ?>
-        <div class="tabla">
-            <table>
-                <caption>Últimas <?= count($lecturas) ?> lecturas</caption>
-                <thead><tr>
-                    <th scope="col">Fecha UTC</th><th scope="col">Temperatura (°C)</th>
-                    <th scope="col">Humedad (%)</th><th scope="col">Presión (hPa)</th>
-                    <th scope="col">Origen</th>
-                </tr></thead>
-                <tbody>
-                    <?php foreach ($lecturas as $fila): ?>
-                        <tr data-lectura-id="<?= escapar($fila['id']) ?>">
-                            <td><?= escapar($fila['recibida_en']) ?></td>
-                            <td><?= escapar($fila['temperatura']) ?></td>
-                            <td><?= escapar($fila['humedad']) ?></td>
-                            <td><?= escapar($fila['presion']) ?></td>
-                            <td><?= escapar($fila['origen']) ?></td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
+    <header class="barra">
+        <div class="marco barra-interior">
+            <a class="marca" href="./index.php"><span class="marca-icono" aria-hidden="true"></span>Estación IoT</a>
+            <nav aria-label="Secciones del panel">
+                <a href="#lecturas">Lecturas</a>
+                <a href="#historial">Historial</a>
+            </nav>
+            <a class="actualizar" href="./index.php">Actualizar</a>
         </div>
-    <?php endif; ?>
+    </header>
+    <main class="marco">
+        <section class="cabecera" aria-labelledby="titulo-panel">
+            <h1 id="titulo-panel">Estación<br>meteorológica IoT</h1>
+            <div class="cabecera-estado">
+                <?php if ($ultima): ?>
+                    <span class="origen <?= $ultima['origen'] === 'simulado' ? 'simulado' : 'sensor' ?>"><?= origenVisible($ultima['origen']) ?></span>
+                    <span>Última lectura <time datetime="<?= escapar(str_replace(' ', 'T', $ultima['recibida_en'])) ?>Z"><?= escapar($ultima['recibida_en']) ?> UTC</time></span>
+                <?php elseif (!$conexionDisponible): ?>
+                    <span class="origen sin-datos">Conexión no disponible</span>
+                <?php else: ?>
+                    <span class="origen sin-datos">Esperando la primera lectura</span>
+                <?php endif; ?>
+            </div>
+        </section>
+
+        <section id="lecturas" aria-labelledby="titulo-lecturas">
+            <div class="encabezado-seccion">
+                <h2 id="titulo-lecturas">Últimas lecturas</h2>
+                <span>Actualización cada 30 s</span>
+            </div>
+            <div class="indicadores">
+                <?php foreach ($indicadores as $campo => [$etiqueta, $unidad]): ?>
+                    <article class="indicador <?= $campo ?>">
+                        <h3><span class="icono" aria-hidden="true"></span><?= $etiqueta ?></h3>
+                        <div class="medicion"><strong><?= $ultima ? medicion($ultima[$campo]) : '—' ?></strong><span><?= $unidad ?></span></div>
+                        <?php if (count($recientes) > 1): ?>
+                            <?php
+                            $serie = array_map('floatval', array_column($recientes, $campo));
+                            $minimo = min($serie);
+                            $maximo = max($serie);
+                            $rango = $maximo - $minimo;
+                            ?>
+                            <div class="tendencia" role="img" aria-label="Tendencia de <?= escapar($etiqueta) ?>. Mínimo <?= medicion($minimo) ?>, máximo <?= medicion($maximo) ?> <?= $unidad ?>.">
+                                <?php foreach ($serie as $valor): ?>
+                                    <span style="--altura:<?= $rango > 0 ? (int) round(25 + 75 * ($valor - $minimo) / $rango) : 50 ?>%"></span>
+                                <?php endforeach; ?>
+                            </div>
+                            <p class="referencia">Últimas <?= count($serie) ?> lecturas del mismo origen</p>
+                        <?php elseif ($ultima): ?>
+                            <p class="referencia">La tendencia aparece con dos lecturas.</p>
+                        <?php else: ?>
+                            <p class="referencia">Sin medición disponible</p>
+                        <?php endif; ?>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        </section>
+
+        <section id="historial" aria-labelledby="titulo-historial">
+            <div class="encabezado-seccion">
+                <h2 id="titulo-historial">Historial de lecturas</h2>
+                <?php if ($lecturas): ?><span>Últimos <?= count($lecturas) ?> registros</span><?php endif; ?>
+            </div>
+            <?php if ($lecturas): ?>
+                <div class="tabla" role="region" aria-label="Tabla de mediciones" tabindex="0">
+                    <table aria-labelledby="titulo-historial">
+                        <thead><tr>
+                            <th scope="col">Fecha y hora (UTC)</th><th scope="col">Temperatura (°C)</th>
+                            <th scope="col">Humedad (%)</th><th scope="col">Presión (hPa)</th>
+                            <th scope="col">Origen</th>
+                        </tr></thead>
+                        <tbody>
+                            <?php foreach ($lecturas as $fila): ?>
+                                <tr data-lectura-id="<?= escapar($fila['id']) ?>">
+                                    <td><?= escapar($fila['recibida_en']) ?></td>
+                                    <td><?= medicion($fila['temperatura']) ?></td>
+                                    <td><?= medicion($fila['humedad']) ?></td>
+                                    <td><?= medicion($fila['presion']) ?></td>
+                                    <td><span class="origen <?= $fila['origen'] === 'simulado' ? 'simulado' : 'sensor' ?>"><?= origenVisible($fila['origen']) ?></span></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php else: ?>
+                <p class="vacio"><?= $conexionDisponible
+                    ? 'El historial aparecerá cuando el ESP32 o Wokwi envíe la primera lectura.'
+                    : 'La estación no puede consultar las lecturas en este momento. Vuelve a intentar en unos instantes.' ?></p>
+            <?php endif; ?>
+        </section>
+    </main>
 </body>
 </html>

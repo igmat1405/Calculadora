@@ -56,8 +56,9 @@ def main():
     estado, pagina = consultar(args.url)
     esperar(estado, 200, "Dashboard")
     fila = re.search(rf'<tr data-lectura-id="{lectura_id}">(.*?)</tr>', pagina, re.S)
-    valores = [f"{lectura[campo]:.2f}" for campo in ("temperatura", "humedad", "presion")]
-    if not fila or any(f"<td>{valor}</td>" not in fila[1] for valor in [*valores, lectura["origen"]]):
+    valores = [f"{lectura[campo]:.2f}".replace(".", ",") for campo in ("temperatura", "humedad", "presion")]
+    origen = "Simulación" if lectura["origen"] == "simulado" else "Sensor BME280"
+    if not fila or any(f"<td>{valor}</td>" not in fila[1] for valor in valores) or f">{origen}</span>" not in fila[1]:
         raise RuntimeError("El dashboard no muestra la fila creada con los valores esperados")
     print(f"Lectura verificada en el dashboard: ID {lectura_id}")
 
