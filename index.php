@@ -86,7 +86,7 @@ if ($metodo !== 'GET') {
 
 try {
     $lecturas = conectar()->query(
-        'SELECT temperatura, humedad, presion, origen, recibida_en
+        'SELECT id, temperatura, humedad, presion, origen, recibida_en
          FROM lecturas ORDER BY id DESC LIMIT 30'
     )->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $error) {
@@ -150,7 +150,7 @@ $indicadores = [
                 </tr></thead>
                 <tbody>
                     <?php foreach ($lecturas as $fila): ?>
-                        <tr>
+                        <tr data-lectura-id="<?= escapar($fila['id']) ?>">
                             <td><?= escapar($fila['recibida_en']) ?></td>
                             <td><?= escapar($fila['temperatura']) ?></td>
                             <td><?= escapar($fila['humedad']) ?></td>

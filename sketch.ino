@@ -4,6 +4,7 @@
 #include <time.h>
 
 #define SIMULACION 1
+#define SOLO_MONITOR_SERIE 1
 
 #if !SIMULACION
 #include <Wire.h>
@@ -29,18 +30,22 @@ void setup() {
     if (!sensorListo) Serial.println("BME280 no detectado.");
 #endif
 
+#if !SOLO_MONITOR_SERIE
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
     configTime(0, 0, "pool.ntp.org");
+#endif
 }
 
 void loop() {
+#if !SOLO_MONITOR_SERIE
     if (WiFi.status() != WL_CONNECTED || time(nullptr) < 1700000000) {
         Serial.println("Esperando Wi-Fi y sincronización horaria.");
         delay(2000);
         return;
     }
+#endif
 
 #if SIMULACION
     int paso = (millis() / 30000UL) % 8;
@@ -70,6 +75,9 @@ void loop() {
              "{\"temperatura\":%.2f,\"humedad\":%.2f,\"presion\":%.2f,\"origen\":\"%s\"}",
              temperatura, humedad, presion, origen);
 
+#if SOLO_MONITOR_SERIE
+    Serial.println(json);
+#else
     WiFiClientSecure cliente;
     cliente.setCACert(CERTIFICADO_CA);
 
@@ -80,9 +88,13 @@ void loop() {
         http.addHeader("X-API-Key", API_KEY);
         int codigo = http.POST(String(json));
         Serial.printf("Resultado POST: %d\n", codigo);
+        if (codigo == HTTP_CODE_CREATED) {
+            Serial.println(http.getString());
+        }
         http.end();
     } else {
         Serial.println("No se pudo iniciar la conexión HTTPS.");
     }
+#endif
     delay(30000);
 }

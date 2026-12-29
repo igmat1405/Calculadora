@@ -1,0 +1,37 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: estacion
+      MYSQL_USER: estacion
+      MYSQL_PASSWORD: "${DB_PASSWORD:?Define DB_PASSWORD}"
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD}"
+    volumes:
+      - lecturas:/var/lib/mysql
+      - ./esquema.sql:/docker-entrypoint-initdb.d/01-esquema.sql:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >
+          MYSQL_PWD="$$MYSQL_PASSWORD" mysql --protocol=TCP
+          -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE"
+          -e 'SELECT 1 FROM lecturas LIMIT 1' >/dev/null
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 30s
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_DSN: "mysql:host=db;port=3306;dbname=estacion;charset=utf8mb4"
+      DB_USER: estacion
+      DB_PASSWORD: "${DB_PASSWORD:?Define DB_PASSWORD}"
+      IOT_API_KEY: "${IOT_API_KEY:?Define IOT_API_KEY}"
+    ports:
+      - "127.0.0.1:8080:80"
+
+volumes:
+  lecturas:
