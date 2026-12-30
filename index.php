@@ -48,6 +48,7 @@ function horaDominicana(string $fecha): string
 
 header('Cache-Control: no-store');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$simulacionActiva = getenv('IOT_SIMULACION_AUTOMATICA') === '1';
 
 if ($metodo === 'POST') {
     $clave = getenv('IOT_API_KEY');
@@ -83,13 +84,32 @@ if ($metodo === 'POST') {
 
     try {
         $pdo = conectar();
+        // Durante un redespliegue, dos procesos pueden intentar publicar el mismo intervalo.
+        $automatica = $simulacionActiva && $origen === 'simulado'
+            && ($_SERVER['HTTP_X_SIMULACION_AUTOMATICA'] ?? '') === '1';
+        if ($automatica) {
+            if ((int) $pdo->query("SELECT GET_LOCK('estacion_simulacion', 2)")->fetchColumn() !== 1) {
+                responder(503, ['error' => 'Simulación ocupada']);
+            }
+            $ultimaSimulada = $pdo->query(
+                "SELECT UNIX_TIMESTAMP(recibida_en) FROM lecturas WHERE origen = 'simulado' ORDER BY id DESC LIMIT 1"
+            )->fetchColumn();
+            if ((int) $ultimaSimulada >= intdiv(time(), 120) * 120) {
+                $pdo->query("SELECT RELEASE_LOCK('estacion_simulacion')");
+                responder(200, ['estado' => 'Intervalo registrado']);
+            }
+        }
         $consulta = $pdo->prepare(
             'INSERT INTO lecturas (temperatura, humedad, presion, origen) VALUES (?, ?, ?, ?)'
         );
         $consulta->execute([
             $datos['temperatura'], $datos['humedad'], $datos['presion'], $origen,
         ]);
-        responder(201, ['id' => $pdo->lastInsertId()]);
+        $id = $pdo->lastInsertId();
+        if ($automatica) {
+            $pdo->query("SELECT RELEASE_LOCK('estacion_simulacion')");
+        }
+        responder(201, ['id' => $id]);
     } catch (PDOException $error) {
         error_log('Estación IoT. Error de escritura MySQL: ' . $error->getCode());
         responder(503, ['error' => 'Almacenamiento no disponible']);
@@ -133,10 +153,10 @@ $indicadores = [
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="refresh" content="30">
+    <noscript><meta http-equiv="refresh" content="30"></noscript>
     <meta name="description" content="Panel de temperatura, humedad y presión de una estación meteorológica IoT, con horario de República Dominicana.">
     <title>Estación meteorológica IoT | República Dominicana</title>
-    <link rel="stylesheet" href="./estacion.css">
+    <link rel="stylesheet" href="./estacion.css?v=2">
 </head>
 <body>
     <header class="barra">
@@ -151,24 +171,29 @@ $indicadores = [
     </header>
     <main class="marco">
         <section class="cabecera" aria-labelledby="titulo-panel">
-            <p class="region">República Dominicana</p>
-            <h1 id="titulo-panel">Estación<br>meteorológica IoT</h1>
-            <div class="cabecera-estado">
-                <?php if ($ultima): ?>
-                    <span class="origen <?= $ultima['origen'] === 'simulado' ? 'simulado' : 'sensor' ?>"><?= origenVisible($ultima['origen']) ?></span>
-                    <span>Última lectura <time datetime="<?= escapar(str_replace(' ', 'T', $ultima['recibida_en'])) ?>Z"><?= horaDominicana($ultima['recibida_en']) ?> AST</time></span>
-                <?php elseif (!$conexionDisponible): ?>
-                    <span class="origen sin-datos">Conexión no disponible</span>
-                <?php else: ?>
-                    <span class="origen sin-datos">Esperando la primera lectura</span>
-                <?php endif; ?>
+            <img class="costa" src="./costa-dominicana.webp" alt="" fetchpriority="high">
+            <div class="nubes" aria-hidden="true"></div>
+            <div class="cabecera-contenido">
+                <p class="region">República Dominicana</p>
+                <h1 id="titulo-panel">Estación<br>meteorológica IoT</h1>
+                <div class="cabecera-estado">
+                    <?php if ($ultima): ?>
+                        <span class="origen <?= $ultima['origen'] === 'simulado' ? 'simulado' : 'sensor' ?>"><?= origenVisible($ultima['origen']) ?></span>
+                        <span>Última lectura <time datetime="<?= escapar(str_replace(' ', 'T', $ultima['recibida_en'])) ?>Z"><?= horaDominicana($ultima['recibida_en']) ?> AST</time></span>
+                    <?php elseif (!$conexionDisponible): ?>
+                        <span class="origen sin-datos">Conexión no disponible</span>
+                    <?php else: ?>
+                        <span class="origen sin-datos">Esperando la primera lectura</span>
+                    <?php endif; ?>
+                </div>
             </div>
+            <span class="credito-escena">Costa de Santo Domingo · Imagen ilustrativa</span>
         </section>
 
         <section id="lecturas" aria-labelledby="titulo-lecturas">
             <div class="encabezado-seccion">
                 <h2 id="titulo-lecturas">Últimas lecturas</h2>
-                <span>Actualización cada 30 s</span>
+                <span><?= $simulacionActiva ? 'Lectura simulada cada 2 min · Panel cada 30 s' : 'Actualización del panel cada 30 s' ?></span>
             </div>
             <div class="indicadores">
                 <?php foreach ($indicadores as $campo => [$etiqueta, $unidad]): ?>
@@ -226,10 +251,34 @@ $indicadores = [
                 </div>
             <?php else: ?>
                 <p class="vacio"><?= $conexionDisponible
-                    ? 'El historial aparecerá cuando el ESP32 o Wokwi envíe la primera lectura.'
+                    ? 'El historial aparecerá cuando la estación reciba su primera lectura.'
                     : 'La estación no puede consultar las lecturas en este momento. Vuelve a intentar en unos instantes.' ?></p>
             <?php endif; ?>
         </section>
     </main>
+    <script>
+        async function actualizarLecturas() {
+            try {
+                const respuesta = await fetch(location.pathname, { cache: 'no-store' });
+                if (!respuesta.ok) return;
+                const panel = new DOMParser().parseFromString(await respuesta.text(), 'text/html');
+                const ultimaVisible = document.querySelector('#historial [data-lectura-id]')?.dataset.lecturaId;
+                const nuevaUltima = panel.querySelector('#historial [data-lectura-id]')?.dataset.lecturaId;
+                if (ultimaVisible === nuevaUltima) return;
+
+                for (const selector of ['.cabecera-estado', '#lecturas', '#historial']) {
+                    const actual = document.querySelector(selector);
+                    const nuevo = panel.querySelector(selector);
+                    if (!nuevo || actual.contains(document.activeElement)) continue;
+                    actual.replaceChildren(...nuevo.childNodes);
+                }
+            } catch {
+                // Conserva la última lectura visible hasta la siguiente consulta.
+            } finally {
+                setTimeout(actualizarLecturas, 30000);
+            }
+        }
+        setTimeout(actualizarLecturas, 30000);
+    </script>
 </body>
 </html>

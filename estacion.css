@@ -30,18 +30,59 @@ a:focus-visible, .tabla:focus-visible { outline: 3px solid #2764a9; outline-offs
 
 main.marco { padding-block: 1.5rem 3rem; }
 .cabecera {
+    position: relative;
+    isolation: isolate;
     display: flex;
-    min-height: 17rem;
+    min-height: clamp(21rem, 38vw, 27rem);
     flex-direction: column;
     justify-content: center;
     overflow: hidden;
-    padding: clamp(1.5rem, 4.5vw, 3.75rem);
+    padding: clamp(2rem, 5vw, 4rem) clamp(1.5rem, 5vw, 4rem) 3.5rem;
     border-radius: 1.25rem;
-    background-color: #0f3153;
-    background-image: linear-gradient(90deg, rgba(7, 30, 55, .84), rgba(10, 38, 66, .60) 58%, rgba(13, 51, 85, .12)), url('./cielo-estacion.webp');
-    background-position: center, center 57%;
-    background-size: cover;
+    background: #16354a;
     color: #fff;
+}
+.costa {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 61%;
+    z-index: -3;
+}
+.nubes {
+    position: absolute;
+    top: -4%;
+    right: -8%;
+    z-index: -2;
+    width: 83%;
+    height: 51%;
+    background: url('./nubes-caribe.webp') center / contain no-repeat;
+    opacity: .77;
+    pointer-events: none;
+    animation: deriva-de-nubes 110s ease-in-out infinite alternate;
+}
+@keyframes deriva-de-nubes {
+    from { transform: translateX(-20%); }
+    to { transform: translateX(16%); }
+}
+.cabecera::after {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    content: '';
+    background: linear-gradient(90deg, #081d2bea, #0a2233a8 40%, transparent 74%),
+        linear-gradient(0deg, #071e32a8, transparent 34%);
+}
+.credito-escena {
+    position: absolute;
+    inset: auto 1rem .85rem auto;
+    padding: .27rem .58rem;
+    border-radius: .4rem;
+    background: #0a2131c9;
+    color: #f4f8fc;
+    font-size: .72rem;
 }
 .cabecera h1 { margin: 0; font-size: clamp(2.33rem, 5.1vw, 4.15rem); font-weight: 760; line-height: 1.02; letter-spacing: -.055em; }
 .region { display: flex; align-items: center; gap: .6rem; margin: 0 0 .75rem; color: #e1f0ff; font-size: .9rem; font-weight: 650; }
@@ -94,7 +135,17 @@ tbody tr:hover { background: #f6faff; }
 @media (max-width: 32rem) {
     .barra-interior { gap: .65rem 1rem; min-height: auto; flex-wrap: wrap; padding-block: .7rem; }
     .barra nav { order: 1; width: 100%; }
-    .cabecera { min-height: 15rem; }
+    .cabecera { min-height: 22rem; justify-content: end; }
+    .costa { object-position: 71% center; }
+    .nubes { width: 115%; right: -13%; }
+    .cabecera::after {
+        background: linear-gradient(0deg, #081d2bf5 3%, #081d2bbd 46%, #081d2b12 84%);
+    }
+    .credito-escena { left: 1.5rem; right: auto; }
     .cabecera-estado > span:last-child { max-width: 13rem; }
     .indicadores { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nubes { animation: none; }
 }

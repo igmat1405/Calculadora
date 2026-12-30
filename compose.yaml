@@ -30,6 +30,7 @@ services:
       DB_USER: estacion
       DB_PASSWORD: "${DB_PASSWORD:?Define DB_PASSWORD}"
       IOT_API_KEY: "${IOT_API_KEY:?Define IOT_API_KEY}"
+      IOT_SIMULACION_AUTOMATICA: "${IOT_SIMULACION_AUTOMATICA:-0}"
     ports:
       - "127.0.0.1:8080:80"
 

@@ -2,12 +2,20 @@
 
 Una placa ESP32 envía temperatura, humedad relativa y presión a `index.php` por HTTP POST. PHP guarda las lecturas en MySQL y usa el mismo archivo para mostrar indicadores y el historial.
 
-El panel utiliza el horario dominicano (AST) y distingue las muestras simuladas de las mediciones del BME280.
+El panel utiliza el horario dominicano (AST) y distingue las muestras simuladas de las mediciones del BME280. La cabecera usa una escena ilustrativa de la costa de Santo Domingo y una capa de nubes animada. El movimiento se desactiva si el dispositivo tiene activada la opción de movimiento reducido.
 
 - [Panel público de la estación](https://estacion-clima-rd.up.railway.app/)
 - [Editar la rama `pruebas-iot` en VS Code](https://vscode.dev/github/igmat1405/Calculadora/tree/pruebas-iot)
 
 Railway despliega PHP y MySQL desde `pruebas-iot`. Para actualizar el panel, modifica `index.php` o `estacion.css`, prueba el cambio y súbelo a esa rama.
+
+## Lecturas simuladas automáticas
+
+En Railway, `simulador.php` genera temperatura, humedad y presión con una variación gradual a lo largo del día. Envía un POST autenticado al receptor del mismo contenedor cada dos minutos. Las mediciones se guardan en MySQL como simuladas y aparecen en el panel aunque el navegador haya estado cerrado. El panel consulta los cambios cada 30 segundos.
+
+Para detener el generador, configura `IOT_SIMULACION_AUTOMATICA=0` en el servicio PHP. Docker Compose lo deja desactivado en local y permite habilitarlo con `IOT_SIMULACION_AUTOMATICA=1` en `.env`. El envío del ESP32 por HTTPS utiliza el mismo receptor.
+
+La simulación depende de que PHP y MySQL estén disponibles en Railway. Las escrituras periódicas consumen recursos de la cuota de alojamiento.
 
 ## Verificación del despliegue
 
