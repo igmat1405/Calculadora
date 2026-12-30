@@ -155,10 +155,12 @@ $indicadores = [
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <noscript><meta http-equiv="refresh" content="30"></noscript>
     <meta name="description" content="Panel de temperatura, humedad y presión de una estación meteorológica IoT, con horario de República Dominicana.">
+    <meta name="theme-color" content="#102d41">
     <title>Estación meteorológica IoT | República Dominicana</title>
-    <link rel="stylesheet" href="./estacion.css?v=2">
+    <link rel="stylesheet" href="./estacion.css?v=3">
 </head>
 <body>
+    <div class="atmosfera" aria-hidden="true"></div>
     <header class="barra">
         <div class="marco barra-interior">
             <a class="marca" href="./index.php"><span class="marca-icono" aria-hidden="true"></span>Estación IoT</a>
@@ -173,6 +175,7 @@ $indicadores = [
         <section class="cabecera" aria-labelledby="titulo-panel">
             <img class="costa" src="./costa-dominicana.webp" alt="" fetchpriority="high">
             <div class="nubes" aria-hidden="true"></div>
+            <div class="lluvia" aria-hidden="true"></div>
             <div class="cabecera-contenido">
                 <p class="region">República Dominicana</p>
                 <h1 id="titulo-panel">Estación<br>meteorológica IoT</h1>
@@ -186,6 +189,10 @@ $indicadores = [
                         <span class="origen sin-datos">Esperando la primera lectura</span>
                     <?php endif; ?>
                 </div>
+                <p class="ambiente">
+                    <span id="ambiente-local">Santo Domingo · Hora local</span>
+                    <a id="fuente-ambiente" href="https://open-meteo.com/" hidden>Open-Meteo</a>
+                </p>
             </div>
             <span class="credito-escena">Costa de Santo Domingo · Imagen ilustrativa</span>
         </section>
@@ -257,6 +264,51 @@ $indicadores = [
         </section>
     </main>
     <script>
+        const estadosCielo = [
+            [[0], 'despejado', 'Cielo despejado'],
+            [[1, 2], 'parcial', 'Parcialmente nublado'],
+            [[3], 'cubierto', 'Cielo cubierto'],
+            [[45, 48], 'cubierto', 'Niebla'],
+            [[51, 53, 55, 56, 57], 'lluvia', 'Llovizna'],
+            [[61, 63, 65, 66, 67], 'lluvia', 'Lluvia'],
+            [[71, 73, 75, 77, 85, 86], 'cubierto', 'Nieve'],
+            [[80, 81, 82], 'lluvia', 'Chubascos'],
+            [[95, 96, 99], 'lluvia', 'Tormenta'],
+        ];
+        const relojDominicano = new Intl.DateTimeFormat('es-DO', {
+            timeZone: 'America/Santo_Domingo', hour: 'numeric', hourCycle: 'h23'
+        });
+        const momentos = { amanecer: 'Amanecer', dia: 'Día', tarde: 'Atardecer', noche: 'Noche' };
+        const textoAmbiente = document.getElementById('ambiente-local');
+        const fuenteAmbiente = document.getElementById('fuente-ambiente');
+        let estadoLocal = null;
+
+        function mostrarAmbiente() {
+            const hora = Number(relojDominicano.format());
+            let momento = hora < 6 || hora >= 19 ? 'noche' : hora < 8 ? 'amanecer' : hora < 17 ? 'dia' : 'tarde';
+            const estado = estadoLocal && estadosCielo.find(([codigos]) => codigos.includes(estadoLocal.codigo));
+            if (estadoLocal?.dia === 1 && momento === 'noche') momento = 'dia';
+            if (estadoLocal?.dia === 0 && momento === 'dia') momento = 'noche';
+            document.body.dataset.momento = momento;
+            document.body.dataset.cielo = estado ? estado[1] : 'local';
+            textoAmbiente.textContent = 'Santo Domingo · ' + (estado ? estado[2] : momentos[momento]);
+            fuenteAmbiente.hidden = !estado;
+        }
+
+        async function consultarAmbiente() {
+            try {
+                const respuesta = await fetch('./ambiente.php');
+                estadoLocal = respuesta.ok ? await respuesta.json() : null;
+            } catch {
+                estadoLocal = null;
+            }
+            mostrarAmbiente();
+            setTimeout(consultarAmbiente, estadoLocal ? 900000 : 120000);
+        }
+        mostrarAmbiente();
+        consultarAmbiente();
+        setInterval(mostrarAmbiente, 60000);
+
         async function actualizarLecturas() {
             try {
                 const respuesta = await fetch(location.pathname, { cache: 'no-store' });

@@ -2,7 +2,7 @@
 
 Una placa ESP32 envía temperatura, humedad relativa y presión a `index.php` por HTTP POST. PHP guarda las lecturas en MySQL y usa el mismo archivo para mostrar indicadores y el historial.
 
-El panel utiliza el horario dominicano (AST) y distingue las muestras simuladas de las mediciones del BME280. La cabecera usa una escena ilustrativa de la costa de Santo Domingo y una capa de nubes animada. El movimiento se desactiva si el dispositivo tiene activada la opción de movimiento reducido.
+El panel utiliza el horario dominicano (AST) y distingue las muestras simuladas de las mediciones del BME280. La escena ilustrativa de Santo Domingo y el fondo del panel cambian con la hora local. El contexto de [Open-Meteo](https://open-meteo.com/) ajusta las nubes y la lluvia de forma visual. Si la fuente no está disponible, se usa la hora dominicana. La preferencia de movimiento reducido desactiva las animaciones.
 
 - [Panel público de la estación](https://estacion-clima-rd.up.railway.app/)
 - [Editar la rama `pruebas-iot` en VS Code](https://vscode.dev/github/igmat1405/Calculadora/tree/pruebas-iot)

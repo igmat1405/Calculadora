@@ -1,32 +1,103 @@
 :root {
-    color-scheme: light;
-    --fondo: #f1f5f9;
-    --panel: #fff;
-    --tinta: #10263f;
-    --suave: #4b6076;
-    --borde: #dce5ee;
-    --azul: #245a9a;
+    color-scheme: dark;
+    --fondo: #0a2233;
+    --panel: #132f43ed;
+    --tinta: #f0f7fb;
+    --suave: #bed4e2;
+    --borde: #83b8cf40;
+    --azul: #9bd9fb;
     --radio: 1rem;
     font: 100%/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; background: var(--fondo); color: var(--tinta); }
+body {
+    --cenit: #225773;
+    --horizonte: #24576a;
+    --brillo: #7ecbd852;
+    --tono-costa: brightness(.94) saturate(1.02);
+    --densidad-nubes: .58;
+    --velo: #081d2bea;
+    --velo-movil: #081d2bf5;
+    isolation: isolate;
+    min-height: 100vh;
+    margin: 0;
+    background: var(--fondo);
+    color: var(--tinta);
+}
+body[data-momento="amanecer"] {
+    --cenit: #3c4261;
+    --horizonte: #6a545f;
+    --brillo: #ffad7563;
+    --tono-costa: brightness(.84) sepia(.15) saturate(1.15);
+}
+body[data-momento="tarde"] {
+    --cenit: #3a496a;
+    --horizonte: #6b515d;
+    --brillo: #ffb38160;
+    --tono-costa: brightness(.81) sepia(.12) saturate(1.12);
+}
+body[data-momento="noche"] {
+    --cenit: #11253e;
+    --horizonte: #163c55;
+    --brillo: #6d97d439;
+    --tono-costa: brightness(.49) saturate(.68) hue-rotate(8deg);
+}
+body[data-cielo="despejado"] { --densidad-nubes: .34; }
+body[data-cielo="cubierto"] { --densidad-nubes: .86; --brillo: #95b4c72b; }
+body[data-cielo="lluvia"] {
+    --densidad-nubes: .87;
+    --cenit: #2d4559;
+    --horizonte: #203c51;
+    --brillo: #adc8de36;
+    --tono-costa: brightness(.65) saturate(.72);
+}
+body[data-momento="noche"][data-cielo="lluvia"] {
+    --cenit: #152941;
+    --horizonte: #182d40;
+    --tono-costa: brightness(.43) saturate(.64);
+}
+.atmosfera {
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 75% 15%, var(--brillo), transparent 57%),
+        linear-gradient(160deg, var(--cenit), var(--horizonte) 35%, var(--fondo) 79%);
+}
+.atmosfera::before {
+    position: absolute;
+    inset: 0;
+    content: '';
+    background: linear-gradient(180deg, #0b263310, #0a2233 88%), url('./costa-dominicana.webp') center 54% / cover;
+    opacity: .24;
+}
+.atmosfera::after {
+    position: absolute;
+    inset: -6vh -18vw auto auto;
+    width: max(64vw, 42rem);
+    height: min(38vh, 24rem);
+    content: '';
+    background: url('./nubes-caribe.webp') center / contain no-repeat;
+    opacity: calc(var(--densidad-nubes) * .22);
+    animation: deriva-de-nubes 160s ease-in-out infinite alternate-reverse;
+}
 a { color: inherit; }
-a:focus-visible, .tabla:focus-visible { outline: 3px solid #2764a9; outline-offset: 4px; }
+a:focus-visible, .tabla:focus-visible { outline: 3px solid var(--azul); outline-offset: 4px; }
 .marco { width: min(100% - 3rem, 73rem); margin-inline: auto; }
 
-.barra { background: var(--panel); border-bottom: 1px solid var(--borde); }
+.barra { background: #102b3feb; border-bottom: 1px solid var(--borde); }
 .barra-interior { display: flex; min-height: 4rem; align-items: center; gap: clamp(.9rem, 3vw, 2rem); }
 .marca { display: inline-flex; align-items: center; gap: .65rem; font-size: 1.05rem; font-weight: 750; text-decoration: none; white-space: nowrap; }
-.marca-icono { position: relative; display: inline-block; width: 2rem; height: 2rem; border-radius: .55rem; background: #dcebf9; }
+.marca-icono { position: relative; display: inline-block; width: 2rem; height: 2rem; border-radius: .55rem; background: #24495f; }
 .marca-icono::before { position: absolute; left: .37rem; top: .94rem; width: 1.25rem; height: .43rem; border-radius: 1rem; background: var(--azul); content: ''; }
 .marca-icono::after { position: absolute; left: .74rem; top: .55rem; width: .65rem; height: .65rem; border-radius: 50%; background: var(--azul); content: ''; }
 .barra nav { display: flex; gap: clamp(.75rem, 2vw, 1.55rem); align-items: center; }
 .barra nav a { color: var(--suave); font-size: .91rem; text-decoration: none; }
 .barra nav a:hover { color: var(--azul); text-decoration: underline; text-underline-offset: .25rem; }
-.actualizar { margin-inline-start: auto; padding: .4rem .85rem; border: 1px solid #bccddd; border-radius: .5rem; color: #16477d; font-size: .88rem; font-weight: 650; text-decoration: none; }
-.actualizar:hover { background: #eaf2fc; }
+.actualizar { margin-inline-start: auto; padding: .4rem .85rem; border: 1px solid var(--borde); border-radius: .5rem; color: var(--azul); font-size: .88rem; font-weight: 650; text-decoration: none; }
+.actualizar:hover { background: #24495f; }
 
 main.marco { padding-block: 1.5rem 3rem; }
 .cabecera {
@@ -41,6 +112,7 @@ main.marco { padding-block: 1.5rem 3rem; }
     border-radius: 1.25rem;
     background: #16354a;
     color: #fff;
+    box-shadow: 0 .8rem 2.5rem #03152050;
 }
 .costa {
     position: absolute;
@@ -50,6 +122,8 @@ main.marco { padding-block: 1.5rem 3rem; }
     object-fit: cover;
     object-position: center 61%;
     z-index: -3;
+    filter: var(--tono-costa);
+    transition: filter 1.6s ease;
 }
 .nubes {
     position: absolute;
@@ -59,9 +133,10 @@ main.marco { padding-block: 1.5rem 3rem; }
     width: 83%;
     height: 51%;
     background: url('./nubes-caribe.webp') center / contain no-repeat;
-    opacity: .77;
+    opacity: var(--densidad-nubes);
     pointer-events: none;
     animation: deriva-de-nubes 110s ease-in-out infinite alternate;
+    transition: opacity 1.6s ease;
 }
 @keyframes deriva-de-nubes {
     from { transform: translateX(-20%); }
@@ -72,8 +147,25 @@ main.marco { padding-block: 1.5rem 3rem; }
     inset: 0;
     z-index: -1;
     content: '';
-    background: linear-gradient(90deg, #081d2bea, #0a2233a8 40%, transparent 74%),
+    background: linear-gradient(90deg, var(--velo), #0a2233a8 40%, transparent 74%),
         linear-gradient(0deg, #071e32a8, transparent 34%);
+}
+.lluvia {
+    position: absolute;
+    inset: -1rem -4rem;
+    z-index: -2;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 1.6s ease;
+    transform: skewX(-12deg);
+    background-image: radial-gradient(ellipse 1px 9px at 17% 40%, #d9f3ffba 15%, transparent 100%),
+        radial-gradient(ellipse 1px 12px at 55% 61%, #effaffae 15%, transparent 100%),
+        radial-gradient(ellipse 1px 8px at 75% 24%, #d9f3ffc0 12%, transparent 100%);
+    background-size: 47px 111px, 71px 137px, 79px 163px;
+}
+body[data-cielo="lluvia"] .lluvia { opacity: .55; animation: caer-lluvia .85s linear infinite; }
+@keyframes caer-lluvia {
+    to { background-position: 0 222px, 0 274px, 0 326px; }
 }
 .credito-escena {
     position: absolute;
@@ -89,6 +181,8 @@ main.marco { padding-block: 1.5rem 3rem; }
 .region::before { width: 1.15rem; height: .2rem; border-radius: 1rem; content: ''; background: linear-gradient(90deg, #83bbf7 0 36%, #fff 36% 64%, #f38389 64%); }
 .cabecera-estado { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem 1rem; margin-top: 1.4rem; color: #e8f3ff; font-size: .875rem; }
 .cabecera time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ambiente { display: flex; align-items: baseline; flex-wrap: wrap; gap: .2rem .75rem; margin: .8rem 0 0; color: #e1f4ff; font-size: .83rem; font-weight: 580; }
+.ambiente a { font-size: .74rem; color: #bce4fb; text-underline-offset: .18em; font-weight: 500; }
 .origen { display: inline-flex; align-items: center; gap: .44rem; padding: .25rem .6rem; border-radius: 3rem; font-size: .77rem; font-weight: 680; white-space: nowrap; }
 .origen::before { width: .38rem; height: .38rem; border-radius: 50%; background: currentColor; content: ''; }
 .simulado { background: #e7effd; color: #264e8a; }
@@ -100,10 +194,10 @@ main.marco { padding-block: 1.5rem 3rem; }
 .encabezado-seccion h2 { margin: 0; font-size: clamp(1.2rem, 2.5vw, 1.55rem); letter-spacing: -.025em; }
 .encabezado-seccion > span { color: var(--suave); font-size: .85rem; }
 .indicadores { display: grid; gap: 1rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.indicador { padding: clamp(1rem, 2.2vw, 1.45rem); border: 1px solid var(--borde); border-radius: var(--radio); background: var(--panel); box-shadow: 0 .35rem 1.25rem rgba(23, 49, 78, .04); }
-.temperatura { --acento: #ac4d26; --fondo-acento: #fff0e4; }
-.humedad { --acento: #2072a2; --fondo-acento: #e4f3fe; }
-.presion { --acento: #327362; --fondo-acento: #e5f4ed; }
+.indicador { padding: clamp(1rem, 2.2vw, 1.45rem); border: 1px solid var(--borde); border-radius: var(--radio); background: var(--panel); box-shadow: 0 .45rem 1.5rem #061a2b46; }
+.temperatura { --acento: #ffbc8e; --fondo-acento: #b182684f; }
+.humedad { --acento: #9cd8ff; --fondo-acento: #558cb466; }
+.presion { --acento: #96e0c6; --fondo-acento: #478e7d65; }
 .indicador h3 { display: flex; align-items: center; gap: .6rem; margin: 0 0 .75rem; font-size: .97rem; font-weight: 660; }
 .icono { position: relative; display: inline-block; flex: 0 0 2.05rem; width: 2.05rem; height: 2.05rem; border-radius: .55rem; background: var(--fondo-acento); color: var(--acento); }
 .temperatura .icono::before { position: absolute; top: .4rem; left: .86rem; width: .32rem; height: .9rem; border: 1.5px solid currentColor; border-radius: 1rem; content: ''; }
@@ -121,10 +215,10 @@ main.marco { padding-block: 1.5rem 3rem; }
 
 .tabla, .vacio { overflow-x: auto; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--panel); }
 table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
-th, td { padding: .85rem clamp(.85rem, 2vw, 1.5rem); border-bottom: 1px solid #e5edf3; font-size: .9rem; white-space: nowrap; }
-th { background: #f6f9fc; color: #37536f; font-weight: 690; }
+th, td { padding: .85rem clamp(.85rem, 2vw, 1.5rem); border-bottom: 1px solid var(--borde); font-size: .9rem; white-space: nowrap; }
+th { background: #1e4056; color: #d5e9f6; font-weight: 690; }
 tbody tr:last-child td { border-bottom: 0; }
-tbody tr:hover { background: #f6faff; }
+tbody tr:hover { background: #23465b; }
 .vacio { margin: 0; padding: 1.2rem clamp(1rem, 2.3vw, 1.45rem); color: var(--suave); }
 
 @media (max-width: 48rem) {
@@ -135,11 +229,11 @@ tbody tr:hover { background: #f6faff; }
 @media (max-width: 32rem) {
     .barra-interior { gap: .65rem 1rem; min-height: auto; flex-wrap: wrap; padding-block: .7rem; }
     .barra nav { order: 1; width: 100%; }
-    .cabecera { min-height: 22rem; justify-content: end; }
+    .cabecera { min-height: 23rem; justify-content: end; }
     .costa { object-position: 71% center; }
     .nubes { width: 115%; right: -13%; }
     .cabecera::after {
-        background: linear-gradient(0deg, #081d2bf5 3%, #081d2bbd 46%, #081d2b12 84%);
+        background: linear-gradient(0deg, var(--velo-movil) 3%, #081d2bbd 50%, #081d2b12 86%);
     }
     .credito-escena { left: 1.5rem; right: auto; }
     .cabecera-estado > span:last-child { max-width: 13rem; }
@@ -147,5 +241,6 @@ tbody tr:hover { background: #f6faff; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .nubes { animation: none; }
+    .nubes, .atmosfera::after, body[data-cielo="lluvia"] .lluvia { animation: none; }
+    .costa, .nubes, .lluvia { transition: none; }
 }
