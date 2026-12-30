@@ -39,6 +39,13 @@ function origenVisible(string $origen): string
     return $origen === 'simulado' ? 'Simulación' : 'Sensor BME280';
 }
 
+function horaDominicana(string $fecha): string
+{
+    return (new DateTimeImmutable($fecha, new DateTimeZone('UTC')))
+        ->setTimezone(new DateTimeZone('America/Santo_Domingo'))
+        ->format('d/m/Y H:i:s');
+}
+
 header('Cache-Control: no-store');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
@@ -122,12 +129,13 @@ $indicadores = [
 ];
 ?>
 <!doctype html>
-<html lang="es">
+<html lang="es-DO">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="refresh" content="30">
-    <title>Estación meteorológica IoT</title>
+    <meta name="description" content="Panel de temperatura, humedad y presión de una estación meteorológica IoT, con horario de República Dominicana.">
+    <title>Estación meteorológica IoT | República Dominicana</title>
     <link rel="stylesheet" href="./estacion.css">
 </head>
 <body>
@@ -143,11 +151,12 @@ $indicadores = [
     </header>
     <main class="marco">
         <section class="cabecera" aria-labelledby="titulo-panel">
+            <p class="region">República Dominicana</p>
             <h1 id="titulo-panel">Estación<br>meteorológica IoT</h1>
             <div class="cabecera-estado">
                 <?php if ($ultima): ?>
                     <span class="origen <?= $ultima['origen'] === 'simulado' ? 'simulado' : 'sensor' ?>"><?= origenVisible($ultima['origen']) ?></span>
-                    <span>Última lectura <time datetime="<?= escapar(str_replace(' ', 'T', $ultima['recibida_en'])) ?>Z"><?= escapar($ultima['recibida_en']) ?> UTC</time></span>
+                    <span>Última lectura <time datetime="<?= escapar(str_replace(' ', 'T', $ultima['recibida_en'])) ?>Z"><?= horaDominicana($ultima['recibida_en']) ?> AST</time></span>
                 <?php elseif (!$conexionDisponible): ?>
                     <span class="origen sin-datos">Conexión no disponible</span>
                 <?php else: ?>
@@ -198,14 +207,14 @@ $indicadores = [
                 <div class="tabla" role="region" aria-label="Tabla de mediciones" tabindex="0">
                     <table aria-labelledby="titulo-historial">
                         <thead><tr>
-                            <th scope="col">Fecha y hora (UTC)</th><th scope="col">Temperatura (°C)</th>
+                            <th scope="col">Fecha y hora (AST)</th><th scope="col">Temperatura (°C)</th>
                             <th scope="col">Humedad (%)</th><th scope="col">Presión (hPa)</th>
                             <th scope="col">Origen</th>
                         </tr></thead>
                         <tbody>
                             <?php foreach ($lecturas as $fila): ?>
                                 <tr data-lectura-id="<?= escapar($fila['id']) ?>">
-                                    <td><?= escapar($fila['recibida_en']) ?></td>
+                                    <td><time datetime="<?= escapar(str_replace(' ', 'T', $fila['recibida_en'])) ?>Z"><?= horaDominicana($fila['recibida_en']) ?></time></td>
                                     <td><?= medicion($fila['temperatura']) ?></td>
                                     <td><?= medicion($fila['humedad']) ?></td>
                                     <td><?= medicion($fila['presion']) ?></td>

@@ -1,6 +1,7 @@
 """Verifica el contrato HTTP contra una instancia de pruebas de la estación."""
 
 import argparse
+from datetime import datetime, timedelta, timezone
 import json
 import os
 import re
@@ -60,6 +61,12 @@ def main():
     origen = "Simulación" if lectura["origen"] == "simulado" else "Sensor BME280"
     if not fila or any(f"<td>{valor}</td>" not in fila[1] for valor in valores) or f">{origen}</span>" not in fila[1]:
         raise RuntimeError("El dashboard no muestra la fila creada con los valores esperados")
+    hora = re.search(r'<time datetime="([^"]+)">([^<]+)</time>', fila[1])
+    if not hora:
+        raise RuntimeError("El dashboard no indica la hora de la lectura")
+    local = datetime.fromisoformat(hora[1]).astimezone(timezone(timedelta(hours=-4)))
+    if hora[2] != local.strftime("%d/%m/%Y %H:%M:%S"):
+        raise RuntimeError("La hora del historial no corresponde a República Dominicana")
     print(f"Lectura verificada en el dashboard: ID {lectura_id}")
 
 
